@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<!-- Status Icons Toggle 1.0.0 by Expand -->
+<string_table>
+	<string id="ui_mcm_menu_status_icons_toggle">
+		<text>Status Icons Toggle</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_title">
+		<text>Status Icons Toggle</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_credits">
+		<text>Status Icons Toggle от Expand. Выберите, какие значки может показывать ряд состояний в левом нижнем углу HUD. Скрытый значок освобождает место: остальные сдвигаются. Изменения применяются сразу.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_enabled">
+		<text>Включить фильтр значков</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_enabled_desc">
+		<text>Главный выключатель. Выкл. = все значки состояний показываются как без этого мода, независимо от настроек ниже.</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_states">
+		<text>Значки состояний (видны, пока длится состояние, цвет = тяжесть)</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_gasmask">
+		<text>Противогаз / шлем</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_gasmask_desc">
+		<text>Значок головного убора из FDDA Redone (шлем или противогаз надет / снят, по настройкам FDDA).</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation">
+		<text>Радиация</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_desc">
+		<text>Значок лучевой болезни. Если его скрыть, пропадает и число мЗв над ним (G_FLAT's Msv Above Radiation Icon).</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hunger">
+		<text>Голод</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hunger_desc">
+		<text>Значок голода. Сам голод работает как прежде, скрывается только значок.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_thirst">
+		<text>Жажда</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_thirst_desc">
+		<text>Значок жажды (G.A.M.M.A. Sleep Balance). Сама жажда работает как прежде, скрывается только значок.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_sleep">
+		<text>Сонливость</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_sleep_desc">
+		<text>Значок недосыпа (G.A.M.M.A. Sleep Balance / Immersive Sleep). Сама сонливость работает как прежде.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_overweight">
+		<text>Перегруз</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_overweight_desc">
+		<text>Значок, когда вес снаряжения близок к пределу или превышает его.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleed">
+		<text>Кровотечение</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleed_desc">
+		<text>Значок кровотечения (G.A.M.M.A. Actor Damage Balancer). Само кровотечение работает как прежде, скрывается только значок.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_artefact">
+		<text>Артефакт рядом</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_artefact_desc">
+		<text>Значок близости артефакта (G.A.M.M.A. Artefacts Reinvention).</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_boosters">
+		<text>Значки эффектов (медицина, еда, препараты; число = оставшиеся секунды)</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hp_restore">
+		<text>Восстановление здоровья</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hp_restore_desc">
+		<text>Значок эффекта предметов, которые постепенно восстанавливают здоровье. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleeding_restore">
+		<text>Заживление ран</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleeding_restore_desc">
+		<text>Значок эффекта предметов, которые постепенно останавливают кровотечение. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_restore">
+		<text>Вывод радиации</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_restore_desc">
+		<text>Значок эффекта предметов, которые постепенно выводят радиацию. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_power_restore">
+		<text>Восстановление выносливости</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_power_restore_desc">
+		<text>Значок эффекта предметов, которые ускоряют восстановление выносливости. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_max_weight">
+		<text>Бонус к переносимому весу</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_max_weight_desc">
+		<text>Значок эффекта предметов, которые повышают предел веса. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_protection">
+		<text>Защита от радиации</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_protection_desc">
+		<text>Значок эффекта противорадиационных препаратов (например, радиопротектора). Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_telepatic_protection">
+		<text>Пси-защита</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_telepatic_protection_desc">
+		<text>Значок эффекта пси-блокаторов. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_chemical_protection">
+		<text>Химическая защита</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_chemical_protection_desc">
+		<text>Значок эффекта препаратов от химических ожогов. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_fire_wound">
+		<text>Защита от пуль</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_fire_wound_desc">
+		<text>Значок эффекта препаратов, снижающих урон от огнестрельных ранений. Сам эффект не меняется.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_campfire">
+		<text>Тепло костра</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_campfire_desc">
+		<text>Значок рядом с горящим костром (cozy campfire из Radiation Overhaul). Сама регенерация не меняется.</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_other">
+		<text>Прочее</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_show_other">
+		<text>Значки других модов</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_show_other_desc">
+		<text>Все значки состояний, которых нет в списке выше (их добавляют другие моды). Выкл. = скрыть их все.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_debug">
+		<text>Отладочный лог</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_debug_desc">
+		<text>Пишет строку в лог игры каждый раз, когда значок скрывается или снова показывается. В обычной игре оставьте выключенным.</text>
+	</string>
+</string_table>

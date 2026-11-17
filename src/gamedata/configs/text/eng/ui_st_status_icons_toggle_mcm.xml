@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<!-- Status Icons Toggle 1.0.0 by Expand -->
+<string_table>
+	<string id="ui_mcm_menu_status_icons_toggle">
+		<text>Status Icons Toggle</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_title">
+		<text>Status Icons Toggle</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_credits">
+		<text>Status Icons Toggle by Expand. Choose which icons the status row in the bottom-left corner of the HUD may show. A hidden icon frees its place: the other icons move up. Changes apply at once.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_enabled">
+		<text>Enable icon filter</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_enabled_desc">
+		<text>Master switch. Off = every status icon is shown as without this mod, whatever is set below.</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_states">
+		<text>Condition icons (shown while the state lasts, colour = severity)</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_gasmask">
+		<text>Gas mask / helmet</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_gasmask_desc">
+		<text>Headgear icon from FDDA Redone (helmet or gas mask on / off, by FDDA's own settings).</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation">
+		<text>Radiation</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_desc">
+		<text>Radiation sickness icon. Hiding it also hides the mSv number above it (G_FLAT's Msv Above Radiation Icon).</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hunger">
+		<text>Hunger</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hunger_desc">
+		<text>Hunger icon. Hunger itself keeps working, only the icon is hidden.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_thirst">
+		<text>Thirst</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_thirst_desc">
+		<text>Thirst icon (G.A.M.M.A. Sleep Balance). Thirst itself keeps working, only the icon is hidden.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_sleep">
+		<text>Sleepiness</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_sleep_desc">
+		<text>Sleep deprivation icon (G.A.M.M.A. Sleep Balance / Immersive Sleep). Sleepiness itself keeps working.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_overweight">
+		<text>Overweight</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_overweight_desc">
+		<text>Icon shown when you carry close to or more than your weight limit.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleed">
+		<text>Bleeding</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleed_desc">
+		<text>Bleeding icon (G.A.M.M.A. Actor Damage Balancer). Bleeding itself keeps working, only the icon is hidden.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_artefact">
+		<text>Artefact nearby</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_artefact_desc">
+		<text>Artefact proximity icon (G.A.M.M.A. Artefacts Reinvention).</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_boosters">
+		<text>Effect icons (medicine, food and drug effects; the number shows seconds left)</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hp_restore">
+		<text>Health regeneration</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_hp_restore_desc">
+		<text>Effect icon of items that restore health over time. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleeding_restore">
+		<text>Wound healing</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_bleeding_restore_desc">
+		<text>Effect icon of items that stop bleeding over time. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_restore">
+		<text>Radiation removal</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_restore_desc">
+		<text>Effect icon of items that remove radiation over time. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_power_restore">
+		<text>Stamina regeneration</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_power_restore_desc">
+		<text>Effect icon of items that speed up stamina recovery. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_max_weight">
+		<text>Carry weight bonus</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_max_weight_desc">
+		<text>Effect icon of items that raise your weight limit. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_protection">
+		<text>Radiation protection</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_radiation_protection_desc">
+		<text>Effect icon of anti-radiation drugs (e.g. radioprotector). The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_telepatic_protection">
+		<text>Psy protection</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_telepatic_protection_desc">
+		<text>Effect icon of psy-blocking drugs. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_chemical_protection">
+		<text>Chemical protection</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_chemical_protection_desc">
+		<text>Effect icon of anti-chemical drugs. The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_fire_wound">
+		<text>Bullet protection</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_fire_wound_desc">
+		<text>Effect icon of drugs that reduce gunshot damage (fire wound immunity). The effect itself is not changed.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_campfire">
+		<text>Campfire warmth</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_icon_campfire_desc">
+		<text>Icon shown near a lit campfire (Radiation Overhaul's cozy campfire). The regeneration itself is not changed.</text>
+	</string>
+
+	<string id="ui_mcm_status_icons_toggle_hdr_other">
+		<text>Other</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_show_other">
+		<text>Icons from other mods</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_show_other_desc">
+		<text>All status icons not listed above (added by other mods). Off = hide all of them.</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_debug">
+		<text>Debug log</text>
+	</string>
+	<string id="ui_mcm_status_icons_toggle_debug_desc">
+		<text>Writes a line to the game log each time an icon is hidden or shown again. Leave off in normal play.</text>
+	</string>
+</string_table>

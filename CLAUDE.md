@@ -1,0 +1,61 @@
+# Status Icons Toggle by Expand
+
+Goal: turn single icons of the status row in the bottom-left HUD corner (actor_status.script "indicators") on or off
+in MCM. Only the icon is hidden; the game mechanics behind it are untouched. Shipped readmes: `src/README_EN.txt`,
+`src/README_RU.txt` (cp1251).
+
+## Files
+- `src/gamedata/scripts/zzz_status_icons_toggle.script`: all logic (log tag `[StatusIconsToggle]`). `KNOWN_ICONS` =
+  list of { indicator key, MCM option id }, the single source of the icon list.
+- `src/gamedata/scripts/status_icons_toggle_mcm.script`: MCM menu (id `status_icons_toggle`, single page), builds
+  the icon checkboxes from `zzz_status_icons_toggle.get_known_icons()`. Defaults must match `DEFAULTS`.
+- `src/gamedata/configs/text/{eng,rus}/ui_st_status_icons_toggle_mcm.xml`: MCM strings (rus = Windows-1251).
+
+## Version
+In `mod.json`, both readme titles + history, script header, both MCM text files (comment line).
+
+## How it works (keep)
+- Who draws the row: `actor_status.script` (base GAMMA: "345- HUD Icons Time - bvcx" overrides vanilla).
+  `UIIndicators:Update` runs every frame, does a full pass once per second or when forced (`update_hud()`, GUI
+  show/hide): `Clear()` (over `size_table(indicators)` slots) -> `main_hud_shown()` -> gathers entries sorted by
+  `index`, shows an entry when `execute_func(unpack(t.functor))` returns 1..4 (state) or any value (booster).
+- Hiding = move `entry.functor` into `parked[key]`, set it to nil, remember the entry in `marked[key]`. The entry stays
+  in the table, so the slot count (`InitControls` creates `size_table(indicators)` slots) never changes.
+- Why not wrap `UIIndicators.Update`: Sloptimizer's radiation patch installs 5 s after load only if `class.Update` is
+  exactly G_FLAT's msv function, and a wrapper outside msv would let msv write the mSv number over another icon.
+  Why not remove entries: msv/Sloptimizer do `actor_status.indicators["Radiation"].typ` (crash on nil entry).
+- Other mods re-create entries (`add_indicator`, G.A.M.M.A. UI `alticons` writes them directly, FDDA re-adds Gasmask
+  on every MCM change) or set a new functor (Radiation FX Overhaul in `prepare_indictors_list`). So `sync()` runs right
+  before every full HUD pass: we set `actor_status.main_hud_shown` (shadows the `_g` global inside actor_status's
+  module env only) to a hook that syncs and returns the real `main_hud_shown()`. Fallback when the hook is never
+  called (actor_status version that localized it or doesn't call it): `actor_on_update` syncs once per second if the
+  hook hasn't run for 2.5 s.
+- `sync()` handles: new/replaced entry -> park; functor set again on a parked entry -> re-park (keeps the new one);
+  visible again -> put the parked functor back only if the entry is the same table and still has no functor.
+  Records of removed keys are kept (same table may come back).
+- FDDA Redone gas mask: msv picks slot 2 for the mSv number when `actor_status_gasmask.get_gasmask_status(true) ~= 0`;
+  while Gasmask is hidden our wrapper returns 0 for `visual = true`, so the number stays on the radiation icon.
+- Callback order in axr_main is not guaranteed (hash), so `actor_on_first_update` syncs + `update_hud()` and again
+  next frame (TimeEvent) in case actor_status builds its HUD after us.
+- No save data; settings are MCM (global). Safe to add/remove mid-game.
+
+## Known icon keys (GAMMA 0.9.5 + Expand's build)
+States: Gasmask (FDDA Redone index 0), Radiation 1, Hunger 2, Thirst 3, Sleep 4, Overweight 5, Artefact 16
+(Artefacts Reinvention), Bleed 17 (Actor Damage Balancer). Boosters: HpRestore, BleedingRestore, RadiationRestore,
+MaxWeight, PowerRestore, RadiationProtection, TelepaticProtection, ChemicalBurnProtection, FireWoundImmunity (gunshot
+protection; G.A.M.M.A. UI / Minimalist HUD), Campfire (Radiation Overhaul cozy_campfire, disabled in both profiles).
+Unknown keys follow "Icons from other mods". `dev2` (0.9.6) adds no new indicator keys (checked 2026-11-14).
+
+## Profiles
+- `v31.1 - radiation rework`: HUD Icons Time, G_FLAT msv, Sloptimizer, FDDA Redone, G.A.M.M.A. UI - Expand enabled.
+  "449- Dynamic Aspect Ratio Tweaks" (patches `InitControls`) disabled in both profiles.
+- `G.A.M.M.A` (base 0.9.5): same icon mods, Sloptimizer disabled.
+
+## Open items
+- 1.0.0 (2026-11-17) = 0.1.0 code, first public release; repo `expand0501/status-icons-toggle` is public.
+  In-game test list (not confirmed in this file yet): each checkbox hides/shows its icon at once (MCM apply), icons move up; mSv number
+  hides with the radiation icon and stays on the radiation icon with the gas mask icon hidden; FDDA MCM change
+  (re-adds Gasmask) keeps it hidden; level change / save load keep the settings; master switch off restores all;
+  Sloptimizer status line still says the radiation patch is active; no `[StatusIconsToggle]` errors in the log.
+- Discord description: `docs\discord_en.md`, `docs\discord_ru.md`.
+- Possible next step: per-icon "show only from colour X" (e.g. hunger only when orange/red).

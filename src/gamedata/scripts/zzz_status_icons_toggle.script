@@ -1,0 +1,251 @@
+--[[
+	Status Icons Toggle 1.0.0 by Expand
+	Turn single status icons of the bottom-left HUD row (actor_status.script indicators) on or off in MCM.
+
+	How it works
+	- actor_status.indicators[key] = { index, typ, functor, icon, ... }; UIIndicators:Update shows an icon only when
+	  its functor returns a value. To hide an icon we move its functor into `parked` and leave the entry in the table
+	  with functor = nil: the slot count stays the same, and mods that read the entry (G_FLAT's Msv Above Radiation
+	  Icon, Sloptimizer) already handle a missing functor (`t.functor and ...`).
+	- Other mods replace entries (add_indicator, direct writes) or set a new functor on them (Radiation FX Overhaul)
+	  at any time, so `sync()` runs right before every HUD refresh: actor_status calls the global main_hud_shown()
+	  just before it gathers the icons, and we shadow that name inside actor_status only (it still returns the real
+	  main_hud_shown()). UIIndicators.Update itself is not wrapped (Sloptimizer's radiation patch needs it unwrapped).
+	- Fallback when that hook is not called (other actor_status version): sync once per second from actor_on_update.
+	- FDDA Redone's gas mask icon: G_FLAT's mSv label puts the number on slot 2 when the gas mask status is not 0.
+	  When the gas mask icon is hidden we make get_gasmask_status(true) return 0, so the number stays on the
+	  radiation icon.
+--]]
+
+local MOD    = "zzz_status_icons_toggle"
+local TAG    = "[StatusIconsToggle]"
+local MCM_ID = "status_icons_toggle"
+
+local pairs, next, type, tostring, printf = pairs, next, type, tostring, printf
+local time_global = time_global
+
+-- Built-in defaults (used without MCM). Keep in sync with status_icons_toggle_mcm.script.
+local DEFAULTS = {
+	enabled    = true,
+	show_other = true,
+	debug      = false,
+}
+
+-- Icons with their own MCM option: { indicator key in actor_status.indicators, MCM option id }.
+-- status_icons_toggle_mcm.script builds its checkboxes from this list (get_known_icons).
+local KNOWN_ICONS = {
+	-- states
+	{ "Gasmask",                "icon_gasmask" },       -- FDDA Redone / Headgear Animations
+	{ "Radiation",              "icon_radiation" },
+	{ "Hunger",                 "icon_hunger" },
+	{ "Thirst",                 "icon_thirst" },        -- G.A.M.M.A. Sleep Balance
+	{ "Sleep",                  "icon_sleep" },         -- G.A.M.M.A. Sleep Balance / Immersive Sleep
+	{ "Overweight",             "icon_overweight" },
+	{ "Bleed",                  "icon_bleed" },         -- G.A.M.M.A. Actor Damage Balancer
+	{ "Artefact",               "icon_artefact" },      -- G.A.M.M.A. Artefacts Reinvention
+	-- boosters
+	{ "HpRestore",              "icon_hp_restore" },
+	{ "BleedingRestore",        "icon_bleeding_restore" },
+	{ "RadiationRestore",       "icon_radiation_restore" },
+	{ "PowerRestore",           "icon_power_restore" },
+	{ "MaxWeight",              "icon_max_weight" },
+	{ "RadiationProtection",    "icon_radiation_protection" },
+	{ "TelepaticProtection",    "icon_telepatic_protection" },
+	{ "ChemicalBurnProtection", "icon_chemical_protection" },
+	{ "FireWoundImmunity",      "icon_fire_wound" },    -- G.A.M.M.A. UI / Minimalist HUD
+	{ "Campfire",               "icon_campfire" },      -- Radiation Overhaul (cozy campfire)
+}
+local FIRST_BOOSTER = 9  -- KNOWN_ICONS[9..] are boosters (MCM section split)
+
+function get_known_icons()
+	return KNOWN_ICONS, FIRST_BOOSTER
+end
+
+local enabled    = DEFAULTS.enabled
+local show_other = DEFAULTS.show_other
+local debug_log  = DEFAULTS.debug
+local show       = {}   -- key -> boolean (known icons)
+local any_hidden = false
+
+local parked     = {}   -- key -> original functor of a hidden icon
+local marked     = {}   -- key -> entry table whose functor we removed
+local any_parked = false
+
+local installed      = false
+local last_hook_call = 0   -- time_global() of the last sync from the HUD hook
+local next_fallback  = 0
+local FALLBACK_STEP  = 1000 -- [ms]
+local HOOK_TIMEOUT   = 2500 -- [ms] no hook call for this long -> fallback sync
+
+local function log(fmt, ...)
+	printf("%s %s", TAG, string.format(fmt, ...))
+end
+
+local function dbg(fmt, ...)
+	if debug_log then log(fmt, ...) end
+end
+
+local function is_hidden(key)
+	if not enabled then return false end
+	local v = show[key]
+	if v == nil then
+		v = show_other
+	end
+	return not v
+end
+
+--------------------------------------------------------------------------------
+-- Hide / restore
+--------------------------------------------------------------------------------
+-- Brings actor_status.indicators in line with the settings. Cheap: one pass over ~20 entries, no allocation.
+function sync()
+	if not (any_hidden or any_parked) then return end
+	local ind = actor_status and actor_status.indicators
+	if type(ind) ~= "table" then return end
+
+	for key, e in pairs(ind) do
+		if type(e) == "table" then
+			if is_hidden(key) then
+				if marked[key] ~= e then
+					-- new or replaced entry: park its functor
+					parked[key] = e.functor
+					marked[key] = e
+					e.functor = nil
+					dbg("hidden %s", tostring(key))
+				elseif e.functor ~= nil then
+					-- another mod set a new functor on the parked entry: keep it for later, hide again
+					parked[key] = e.functor
+					e.functor = nil
+					dbg("hidden %s again (functor was reset by another mod)", tostring(key))
+				end
+			elseif marked[key] then
+				if marked[key] == e and e.functor == nil then
+					e.functor = parked[key]
+					dbg("restored %s", tostring(key))
+				end
+				parked[key] = nil
+				marked[key] = nil
+			end
+		end
+	end
+
+	-- Records of entries removed from the table (add_indicator(key, nil)) are kept on purpose: if the same entry
+	-- comes back, its functor is still here to restore.
+	any_parked = next(marked) ~= nil
+end
+
+local function refresh_hud()
+	sync()
+	if actor_status and actor_status.update_hud then
+		actor_status.update_hud()
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Hooks
+--------------------------------------------------------------------------------
+-- Called by actor_status.UIIndicators:Update right before it gathers the icons (it calls main_hud_shown()).
+local function hud_shown_hook(...)
+	last_hook_call = time_global()
+	sync()
+	return main_hud_shown(...)  -- the real global from _g.script (we only shadow it inside actor_status)
+end
+
+-- FDDA Redone: report "no gas mask icon" while that icon is hidden (keeps G_FLAT's mSv number on the right slot).
+local gasmask_original
+local function gasmask_hook(visual, ...)
+	if visual and is_hidden("Gasmask") then
+		return 0
+	end
+	return gasmask_original(visual, ...)
+end
+
+local function install()
+	if installed then return true end
+	if not (actor_status and type(actor_status.indicators) == "table") then
+		log("actor_status.indicators not found - mod inactive")
+		return false
+	end
+	installed = true
+
+	if type(main_hud_shown) == "function" and rawget(actor_status, "main_hud_shown") == nil then
+		actor_status.main_hud_shown = hud_shown_hook
+	else
+		log("HUD hook not installed - using 1 s fallback sync")
+	end
+
+	local gm = actor_status_gasmask
+	if gm and type(gm.get_gasmask_status) == "function" and not gasmask_original then
+		gasmask_original = gm.get_gasmask_status
+		gm.get_gasmask_status = gasmask_hook
+	end
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- Settings
+--------------------------------------------------------------------------------
+local function get_config(key, def)
+	if ui_mcm then
+		local v = ui_mcm.get(MCM_ID .. "/" .. key)
+		if v ~= nil then return v end
+	end
+	return def
+end
+
+local function load_settings()
+	enabled    = get_config("enabled", DEFAULTS.enabled) and true or false
+	show_other = get_config("show_other", DEFAULTS.show_other) and true or false
+	debug_log  = get_config("debug", DEFAULTS.debug) and true or false
+
+	local hidden = enabled and not show_other
+	for i = 1, #KNOWN_ICONS do
+		local key, opt = KNOWN_ICONS[i][1], KNOWN_ICONS[i][2]
+		local v = get_config(opt, true) and true or false
+		show[key] = v
+		if enabled and not v then hidden = true end
+	end
+	any_hidden = hidden
+	dbg("settings: enabled=%s show_other=%s any_hidden=%s", tostring(enabled), tostring(show_other), tostring(any_hidden))
+end
+
+--------------------------------------------------------------------------------
+-- Callbacks
+--------------------------------------------------------------------------------
+local function on_option_change()
+	load_settings()
+	refresh_hud()
+end
+
+local function actor_on_first_update()
+	load_settings()
+	install()
+	refresh_hud()
+	-- actor_status may build its HUD after us in this frame; check again next frame
+	CreateTimeEvent(MOD, "first_sync", 0, function()
+		refresh_hud()
+		return true
+	end)
+	next_fallback = time_global() + HOOK_TIMEOUT
+end
+
+local function actor_on_update()
+	if not (any_hidden or any_parked) then return end
+	local tg = time_global()
+	if tg < next_fallback then return end
+	next_fallback = tg + FALLBACK_STEP
+	if tg - last_hook_call > HOOK_TIMEOUT then
+		sync()
+	end
+end
+
+local function actor_on_net_destroy()
+	RemoveTimeEvent(MOD, "first_sync")
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_option_change", on_option_change)
+	RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
+end
