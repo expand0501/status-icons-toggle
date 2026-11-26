@@ -1,4 +1,4 @@
-Status Icons Toggle 1.0.0 by Expand
+Status Icons Toggle 1.0.1 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -24,5 +24,8 @@ COMPATIBILITY
 - Safe to install or remove in the middle of a playthrough (no save data).
 
 VERSION HISTORY
+1.0.1 - a hidden icon no longer shows for a second when another mod re-creates it
+        (e.g. the radiation icon after an MCM change). Works together with
+        G_FLAT's Status Icons Always Shown instead of falling back to a 1 s check.
 1.0.0 - first public release (no code changes).
 0.1.0 - first version.

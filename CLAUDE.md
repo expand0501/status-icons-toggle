@@ -27,9 +27,12 @@ In `mod.json`, both readme titles + history, script header, both MCM text files 
 - Other mods re-create entries (`add_indicator`, G.A.M.M.A. UI `alticons` writes them directly, FDDA re-adds Gasmask
   on every MCM change) or set a new functor (Radiation FX Overhaul in `prepare_indictors_list`). So `sync()` runs right
   before every full HUD pass: we set `actor_status.main_hud_shown` (shadows the `_g` global inside actor_status's
-  module env only) to a hook that syncs and returns the real `main_hud_shown()`. Fallback when the hook is never
-  called (actor_status version that localized it or doesn't call it): `actor_on_update` syncs once per second if the
-  hook hasn't run for 2.5 s.
+  module env only) to a hook that syncs and returns the real `main_hud_shown()`. Since 1.0.1: when another mod set
+  that name first (G_FLAT's Status Icons Always Shown, base GAMMA: `return true`), the hook wraps it (`prev_hud_shown`)
+  and returns its result. actor_status calls it only on a full pass (<=1/s + forced), so the cost = one `sync()` per
+  pass. Not re-installed if a mod overwrites it later (a mod that wrapped our hook would recurse). Fallback when the
+  hook is never called (actor_status version that localized it or doesn't call it, or the name holds a non-function):
+  `actor_on_update` syncs once per second if the hook hasn't run for 2.5 s.
 - `sync()` handles: new/replaced entry -> park; functor set again on a parked entry -> re-park (keeps the new one);
   visible again -> put the parked functor back only if the entry is the same table and still has no functor.
   Records of removed keys are kept (same table may come back).
@@ -57,5 +60,12 @@ Unknown keys follow "Icons from other mods". `dev2` (0.9.6) adds no new indicato
   hides with the radiation icon and stays on the radiation icon with the gas mask icon hidden; FDDA MCM change
   (re-adds Gasmask) keeps it hidden; level change / save load keep the settings; master switch off restores all;
   Sloptimizer status line still says the radiation patch is active; no `[StatusIconsToggle]` errors in the log.
+- 1.0.1 (2026-11-26, confirmed in game by Expand, released): the HUD hook wraps an existing `actor_status.main_hud_shown`.
+  Reason (**verified** 2026-11-26): in 1.0.0 the hook was never installed in GAMMA ("G_FLAT's Status Icons Always Shown",
+  base 0.9.5 + dev2, sets the name first), so the mod always ran on the 1 s fallback and a re-created hidden icon
+  (e.g. Radiation after an MCM apply, Radiation FX Overhaul) could show for ~1-2 s.
+- Automatic in-game suite: `tests.md` (`run.ps1 -Suite sit`, runner expects 1.0.1). 2026-11-26, installed 1.0.0, profile
+  `Claude Test`, run `20261126-203938`: 10 PASS / 3 FAIL, 0 Lua errors; FAILs = the hook finding (fixed in 1.0.1) + 2 runner
+  bugs, fixed. Next: full run on 1.0.1.
 - Discord description: `docs\discord_en.md`, `docs\discord_ru.md`.
 - Possible next step: per-icon "show only from colour X" (e.g. hunger only when orange/red).

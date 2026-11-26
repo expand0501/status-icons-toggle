@@ -1,5 +1,5 @@
 --[[
-	Status Icons Toggle 1.0.0 by Expand
+	Status Icons Toggle 1.0.1 by Expand
 	Turn single status icons of the bottom-left HUD row (actor_status.script indicators) on or off in MCM.
 
 	How it works
@@ -10,7 +10,9 @@
 	- Other mods replace entries (add_indicator, direct writes) or set a new functor on them (Radiation FX Overhaul)
 	  at any time, so `sync()` runs right before every HUD refresh: actor_status calls the global main_hud_shown()
 	  just before it gathers the icons, and we shadow that name inside actor_status only (it still returns the real
-	  main_hud_shown()). UIIndicators.Update itself is not wrapped (Sloptimizer's radiation patch needs it unwrapped).
+	  main_hud_shown()). When another mod already set actor_status.main_hud_shown (G_FLAT's Status Icons Always
+	  Shown does), we wrap that function and return its result. UIIndicators.Update itself is not wrapped
+	  (Sloptimizer's radiation patch needs it unwrapped).
 	- Fallback when that hook is not called (other actor_status version): sync once per second from actor_on_update.
 	- FDDA Redone's gas mask icon: G_FLAT's mSv label puts the number on slot 2 when the gas mask status is not 0.
 	  When the gas mask icon is hidden we make get_gasmask_status(true) return 0, so the number stays on the
@@ -145,10 +147,30 @@ end
 -- Hooks
 --------------------------------------------------------------------------------
 -- Called by actor_status.UIIndicators:Update right before it gathers the icons (it calls main_hud_shown()).
+local prev_hud_shown  -- actor_status.main_hud_shown set by another mod before us (G_FLAT's Status Icons Always Shown)
 local function hud_shown_hook(...)
 	last_hook_call = time_global()
 	sync()
+	if prev_hud_shown then
+		return prev_hud_shown(...)  -- keep the other mod's result (G_FLAT: icons also shown while a menu is open)
+	end
 	return main_hud_shown(...)  -- the real global from _g.script (we only shadow it inside actor_status)
+end
+
+-- Set actor_status.main_hud_shown to our hook; wrap a function another mod put there. Returns true when installed.
+local function install_hook()
+	local cur = rawget(actor_status, "main_hud_shown")
+	if cur == hud_shown_hook then return true end
+	if cur == nil then
+		if type(main_hud_shown) ~= "function" then return false end
+		prev_hud_shown = nil
+	elseif type(cur) == "function" then
+		prev_hud_shown = cur
+	else
+		return false
+	end
+	actor_status.main_hud_shown = hud_shown_hook
+	return true
 end
 
 -- FDDA Redone: report "no gas mask icon" while that icon is hidden (keeps G_FLAT's mSv number on the right slot).
@@ -168,8 +190,8 @@ local function install()
 	end
 	installed = true
 
-	if type(main_hud_shown) == "function" and rawget(actor_status, "main_hud_shown") == nil then
-		actor_status.main_hud_shown = hud_shown_hook
+	if install_hook() then
+		if prev_hud_shown then dbg("HUD hook installed (wraps the main_hud_shown set by another mod)") end
 	else
 		log("HUD hook not installed - using 1 s fallback sync")
 	end
