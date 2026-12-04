@@ -1,14 +1,15 @@
 -- MCM menu for Status Icons Toggle by Expand
--- Defaults must match DEFAULTS in zzz_status_icons_toggle.script (used when MCM is not installed).
--- The icon checkboxes come from zzz_status_icons_toggle.get_known_icons().
+-- The icon list and checkbox defaults come from the runtime module.
 function on_mcm_load()
-	local icons, first_booster = zzz_status_icons_toggle.get_known_icons()
+	local runtime = zzz_status_icons_toggle
+	local icons, first_booster = runtime.get_known_icons()
+	local icon_default = runtime.get_default("icon")
 	local hdr_clr = {255, 200, 200, 200}
 
 	local gr = {
 		{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_status_icons_toggle_title", size = {512, 50}, spacing = 20 },
 		{ id = "credits", type = "desc", text = "ui_mcm_status_icons_toggle_credits" },
-		{ id = "enabled", type = "check", val = 1, def = true },
+		{ id = "enabled", type = "check", val = 1, def = runtime.get_default("enabled") },
 
 		{ id = "hdr_states", type = "title", text = "ui_mcm_status_icons_toggle_hdr_states", align = "l", clr = hdr_clr },
 	}
@@ -16,12 +17,12 @@ function on_mcm_load()
 		if i == first_booster then
 			gr[#gr+1] = { id = "hdr_boosters", type = "title", text = "ui_mcm_status_icons_toggle_hdr_boosters", align = "l", clr = hdr_clr }
 		end
-		gr[#gr+1] = { id = icons[i][2], type = "check", val = 1, def = true }
+		gr[#gr+1] = { id = icons[i][2], type = "check", val = 1, def = icon_default }
 	end
 
 	gr[#gr+1] = { id = "hdr_other", type = "title", text = "ui_mcm_status_icons_toggle_hdr_other", align = "l", clr = hdr_clr }
-	gr[#gr+1] = { id = "show_other", type = "check", val = 1, def = true }
-	gr[#gr+1] = { id = "debug", type = "check", val = 1, def = false }
+	gr[#gr+1] = { id = "show_other", type = "check", val = 1, def = runtime.get_default("show_other") }
+	gr[#gr+1] = { id = "debug", type = "check", val = 1, def = runtime.get_default("debug") }
 
 	return { id = "status_icons_toggle", sh = true, gr = gr }
 end

@@ -1,5 +1,5 @@
 --[[
-	Status Icons Toggle 1.0.1 by Expand
+	Status Icons Toggle 1.0.2 by Expand
 	Turn single status icons of the bottom-left HUD row (actor_status.script indicators) on or off in MCM.
 
 	How it works
@@ -23,15 +23,20 @@ local MOD    = "zzz_status_icons_toggle"
 local TAG    = "[StatusIconsToggle]"
 local MCM_ID = "status_icons_toggle"
 
-local pairs, next, type, tostring, printf = pairs, next, type, tostring, printf
+local pairs, type, tostring, printf = pairs, type, tostring, printf
 local time_global = time_global
 
--- Built-in defaults (used without MCM). Keep in sync with status_icons_toggle_mcm.script.
+-- Shared by the runtime and status_icons_toggle_mcm.script.
 local DEFAULTS = {
 	enabled    = true,
 	show_other = true,
 	debug      = false,
+	icon       = true,
 }
+
+function get_default(key)
+	return DEFAULTS[key]
+end
 
 -- Icons with their own MCM option: { indicator key in actor_status.indicators, MCM option id }.
 -- status_icons_toggle_mcm.script builds its checkboxes from this list (get_known_icons).
@@ -69,11 +74,11 @@ local debug_log  = DEFAULTS.debug
 local show       = {}   -- key -> boolean (known icons)
 local any_hidden = false
 
-local parked     = {}   -- key -> original functor of a hidden icon
-local marked     = {}   -- key -> entry table whose functor we removed
-local any_parked = false
+-- Keep a separate functor for each entry, even when one key alternates between entries.
+local parked = setmetatable({}, { __mode = "k" })  -- entry -> { key, functor }
 
-local installed      = false
+local hud_hook_installed = false
+local settings_loaded = false
 local last_hook_call = 0   -- time_global() of the last sync from the HUD hook
 local next_fallback  = 0
 local FALLBACK_STEP  = 1000 -- [ms]
@@ -99,41 +104,42 @@ end
 --------------------------------------------------------------------------------
 -- Hide / restore
 --------------------------------------------------------------------------------
--- Brings actor_status.indicators in line with the settings. Cheap: one pass over ~20 entries, no allocation.
+local function restore(entry, record)
+	if entry.functor == nil then
+		entry.functor = record.functor
+		dbg("restored %s", tostring(record.key))
+	end
+	parked[entry] = nil
+end
+
+-- One pass over the indicators. Allocate only when parking an entry for the first time.
 function sync()
-	if not (any_hidden or any_parked) then return end
+	if not any_hidden then return end
 	local ind = actor_status and actor_status.indicators
 	if type(ind) ~= "table" then return end
 
-	for key, e in pairs(ind) do
-		if type(e) == "table" then
+	for key, entry in pairs(ind) do
+		if type(entry) == "table" then
+			local record = parked[entry]
 			if is_hidden(key) then
-				if marked[key] ~= e then
-					-- new or replaced entry: park its functor
-					parked[key] = e.functor
-					marked[key] = e
-					e.functor = nil
+				local functor = entry.functor
+				if record then
+					record.key = key
+					if functor ~= nil then
+						record.functor = functor
+						entry.functor = nil
+						dbg("hidden %s again (functor was reset by another mod)", tostring(key))
+					end
+				elseif functor ~= nil then
+					parked[entry] = { key = key, functor = functor }
+					entry.functor = nil
 					dbg("hidden %s", tostring(key))
-				elseif e.functor ~= nil then
-					-- another mod set a new functor on the parked entry: keep it for later, hide again
-					parked[key] = e.functor
-					e.functor = nil
-					dbg("hidden %s again (functor was reset by another mod)", tostring(key))
 				end
-			elseif marked[key] then
-				if marked[key] == e and e.functor == nil then
-					e.functor = parked[key]
-					dbg("restored %s", tostring(key))
-				end
-				parked[key] = nil
-				marked[key] = nil
+			elseif record then
+				restore(entry, record)
 			end
 		end
 	end
-
-	-- Records of entries removed from the table (add_indicator(key, nil)) are kept on purpose: if the same entry
-	-- comes back, its functor is still here to restore.
-	any_parked = next(marked) ~= nil
 end
 
 local function refresh_hud()
@@ -182,18 +188,18 @@ local function gasmask_hook(visual, ...)
 	return gasmask_original(visual, ...)
 end
 
-local function install()
-	if installed then return true end
+local function install(early)
 	if not (actor_status and type(actor_status.indicators) == "table") then
-		log("actor_status.indicators not found - mod inactive")
-		return false
+		if not early then log("actor_status.indicators not found - mod inactive") end
+		return
 	end
-	installed = true
-
-	if install_hook() then
-		if prev_hud_shown then dbg("HUD hook installed (wraps the main_hud_shown set by another mod)") end
-	else
-		log("HUD hook not installed - using 1 s fallback sync")
+	if not hud_hook_installed then
+		hud_hook_installed = install_hook()
+		if hud_hook_installed then
+			if prev_hud_shown then dbg("HUD hook installed (wraps the main_hud_shown set by another mod)") end
+		elseif not early then
+			log("HUD hook not installed - using 1 s fallback sync")
+		end
 	end
 
 	local gm = actor_status_gasmask
@@ -201,7 +207,6 @@ local function install()
 		gasmask_original = gm.get_gasmask_status
 		gm.get_gasmask_status = gasmask_hook
 	end
-	return true
 end
 
 --------------------------------------------------------------------------------
@@ -223,11 +228,15 @@ local function load_settings()
 	local hidden = enabled and not show_other
 	for i = 1, #KNOWN_ICONS do
 		local key, opt = KNOWN_ICONS[i][1], KNOWN_ICONS[i][2]
-		local v = get_config(opt, true) and true or false
+		local v = get_config(opt, DEFAULTS.icon) and true or false
 		show[key] = v
 		if enabled and not v then hidden = true end
 	end
 	any_hidden = hidden
+	-- Restore detached entries too, even if the provider brings them back after filtering is turned off.
+	for entry, record in pairs(parked) do
+		if not is_hidden(record.key) then restore(entry, record) end
+	end
 	dbg("settings: enabled=%s show_other=%s any_hidden=%s", tostring(enabled), tostring(show_other), tostring(any_hidden))
 end
 
@@ -239,9 +248,15 @@ local function on_option_change()
 	refresh_hud()
 end
 
-local function actor_on_first_update()
+local function on_game_load()
 	load_settings()
-	install()
+	settings_loaded = true
+	install(true)
+end
+
+local function actor_on_first_update()
+	if not settings_loaded then load_settings() end
+	install(false)
 	refresh_hud()
 	-- actor_status may build its HUD after us in this frame; check again next frame
 	CreateTimeEvent(MOD, "first_sync", 0, function()
@@ -252,7 +267,7 @@ local function actor_on_first_update()
 end
 
 local function actor_on_update()
-	if not (any_hidden or any_parked) then return end
+	if not any_hidden then return end
 	local tg = time_global()
 	if tg < next_fallback then return end
 	next_fallback = tg + FALLBACK_STEP
@@ -263,9 +278,11 @@ end
 
 local function actor_on_net_destroy()
 	RemoveTimeEvent(MOD, "first_sync")
+	settings_loaded = false
 end
 
 function on_game_start()
+	RegisterScriptCallback("on_game_load", on_game_load)
 	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_option_change", on_option_change)

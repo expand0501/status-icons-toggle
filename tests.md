@@ -1,15 +1,15 @@
 # Status Icons Toggle: in-game tests
 
 Runner `tools\autotest\mod\gamedata\scripts\zzz_claude_autotest_sit.script` (`run.ps1 -Suite sit`, flag `-claudesit=`, log
-`claude_autotest_sit.log`). Tests the installed zip unchanged: the mod's locals (`enabled`, `show_other`, `show`, `parked`,
-`marked`, `any_parked`, `installed`, `last_hook_call`, `gasmask_original`, `DEFAULTS`, `KNOWN_ICONS`, `on_option_change`, ...) are read
+`claude_autotest_sit.log`). Tests the build unchanged: the mod's locals (`enabled`, `show_other`, `show`, `parked`,
+`settings_loaded`, `last_hook_call`, `gasmask_original`, `DEFAULTS`, `KNOWN_ICONS`, `on_option_change`, ...) are read
 through upvalues of `sync`, `on_game_start`, `get_known_icons`, the gas mask wrapper. Expected results come from the runner's own copy
-of the rules (`KNOWN`, `DEFAULTS`, `exp_hidden`). Written 2026-11-26 for 1.0.0, updated for 1.0.1 (`EXPECT_VERSION`); results below.
+of the rules (`KNOWN`, `DEFAULTS`, `exp_hidden`). The runner expects 1.0.2. Historical results are below.
 
 ## How the HUD is measured
 Every entry of `actor_status.indicators` gets a fake functor `{ "zzz_claude_autotest_sit", "fake_value", key }` (state: value 1..4,
 booster: 30). `actor_status.update_hud()` = one forced full pass. Proof per check:
-- functors: hidden key -> `functor == nil` and `parked[key]` is the fake; shown key -> the fake again (same table);
+- functors: hidden entry -> `functor == nil` and `parked[entry].functor` is the fake; shown entry -> the fake again (same table);
 - order: the keys `fake_value` was asked for by `actor_status.script` (G_FLAT's msv call filtered out) = visible keys sorted by `index`;
 - `HUD.index` = number of visible keys; slot widgets 1..n shown, the rest hidden (icons move up); background colour of each state
   slot = `HUD.clr_list[value]` (proves which entry is in which slot); the row (`HUD.dialog`) hidden when nothing is shown.
@@ -17,13 +17,13 @@ booster: 30). `actor_status.update_hud()` = one forced full pass. Proof per chec
 ## Scenarios (all in one launch, save `claude_test`)
 | Scenario | Setup (MCM in memory) | Proof |
 |---|---|---|
-| `basics` | defaults | loaded, internals readable, `installed`, DEFAULTS = runner copy, settings applied, icon list = runner copy (18, first booster 9), MCM menu (21 checkboxes in order, defaults, booster header), eng strings resolve, rus ids + cp1251, version in script header, `UIIndicators.Update` not wrapped by the mod, gas mask wrapper installed (FDDA), environment line (present / missing / other keys, slots, who holds `main_hud_shown`) |
-| `hook` | Hunger hidden | `actor_status.main_hud_shown` is the mod's hook and is called by a pass; 1.0.1+: wraps G_FLAT's function (`hook_wraps`) and returns its result; else the fallback line is logged; with G_FLAT's Status Icons Always Shown `main_hud_shown()` stays true |
+| `basics` | defaults | loaded, internals readable, settings applied, DEFAULTS and icon list match the runner (18 icons, first booster 9), MCM menu (21 checkboxes in order, defaults, booster header), eng strings resolve, rus ids + cp1251, version in script header, `UIIndicators.Update` not wrapped by the mod, gas mask wrapper installed (FDDA), environment line (present / missing / other keys, slots, who holds `main_hud_shown`) |
+| `hook` | Hunger hidden | settings and hook ready at first HUD activation, Hunger parked during that activation, subsequent passes keep G_FLAT's visibility result |
 | `hide_each` | defaults | every present known icon hidden alone, then shown (`hide_<key>`, `show_<key>`) |
 | `groups` | defaults | all states hidden, all boosters, every second, everything + "other" (row hidden), all back |
 | `other` | defaults | entry under an unknown key follows `show_other`; known options don't touch it; an entry removed while hidden keeps its record and gets its functor back when the same table returns |
-| `master_off` | Hunger, Radiation, HpRestore hidden at load | real functors parked at load; master off returns the same tables, `any_hidden` / `any_parked` false; on / off again with fakes |
-| `recreate` | defaults, then Hunger hidden | `add_indicator` with a new table: forced pass at once must not show it; hidden by the sync within 1.6 s; never shown by a natural pass meanwhile; parked = new functor. New functor set on the parked entry (Radiation FX Overhaul style): hidden again within 1.6 s, shown again = newest functor |
+| `master_off` | Hunger, Radiation, HpRestore hidden at load | real functors parked at load; master off returns the same tables and clears the parked records; on / off again with fakes |
+| `recreate` | defaults, then Hunger hidden | forced and natural passes keep the replacement hidden. The latest functor on it is parked. Switch A → B → A while hidden, then enable Hunger and verify both the active and detached entries recover their own latest functors |
 | `fdda` | Gasmask hidden | real MCM apply (`on_option_change` to every mod): FDDA re-adds Gasmask; not shown at menu close (parked, or wrapper returns 0); parked within 1.6 s; shown again: wrapper = FDDA's result |
 | `gasmask_msv` | defaults; only Gasmask + Radiation visible; msv requirement 0 and FDDA original stubbed to "visible" (in memory) | mask shown: mSv number on slot 2 (radiation icon); mask hidden: radiation icon on slot 1 with the number, slot 2 empty |
 | `hud_recreate` | Hunger, HpRestore, Radiation hidden | `deactivate_hud()` + `activate_hud()`: new window, slots = entries; Radiation FX Overhaul's new Radiation functor (set on every `prepare_indictors_list()`) parked again within 1.6 s; hidden stay hidden, all shown after |
